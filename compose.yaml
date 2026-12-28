@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_PASSWORD: notes
+      POSTGRES_DB: notes
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps data when the container is removed
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notes -d notes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  notes-api:
+    build: ./notes-api
+    ports:
+      - "8000:8000"          # laptop port 8000 -> container port 8000
+    environment:
+      DATABASE_URL: postgresql://notes:notes@postgres:5432/notes
+    depends_on:
+      postgres:
+        condition: service_healthy   # start only after Postgres is ready
+
+volumes:
+  pgdata:
